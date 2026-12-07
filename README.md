@@ -1,5 +1,9 @@
 # Deep Cut Trivia on Azure
 
+**Live URLs**
+- Dev: https://app-webapp-dev-9imoj.azurewebsites.net
+- Prod: https://app-webapp-prod-7n6l9.azurewebsites.net
+
 Rare-answer trivia game (7 prompts, 25 seconds each, rarer correct answers score more), deployed to Azure App Service with Terraform. Dev runs on F1, prod on B1.
 
 ## 1. Check locally
