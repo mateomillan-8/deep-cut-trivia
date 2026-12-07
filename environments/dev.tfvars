@@ -1,5 +1,5 @@
 environment        = "dev"
-location           = "centralus" # change to a region your Azure for Students policy allows
+location           = "northcentralus" # change to a region your Azure for Students policy allows
 app_service_sku    = "F1"
 log_retention_days = 30
 enable_sql         = false
