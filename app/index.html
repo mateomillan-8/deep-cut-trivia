@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deep Cut Trivia</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik+Mono+One&family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: loud, playful record-shop game; the obvious answer is the radio hit, the rare one is the deep cut
+   IDEA: a spinning vinyl record whose groove ring is the countdown
+   PICTURE: big record with a hot-pink label showing seconds left
+   COLOUR and TYPE: sunshine yellow field, black vinyl, hot pink accent; Rubik Mono One titles + Rubik
+   LAYOUT: record and prompt side by side, stacking below 600px; results as a crate of tracks */
+:root{color-scheme:light dark;--bg:light-dark(#ffd23f,#141114);--ink:light-dark(#141114,#fff3c4);--card:light-dark(#fff8dc,#221d22);--line:light-dark(#141114,#4a3f4a);--pink:#ff3d7f;--vinyl:#141114;--groove:#2a252a;--mute:light-dark(#5a4a1a,#b8a98a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Rubik,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+h1,h2,.mono{font-family:"Rubik Mono One",Rubik,sans-serif;font-weight:400;line-height:1.05;text-wrap:balance}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:16px max(5vw,16px);border-bottom:3px solid var(--line)}
+header h1{font-size:22px;margin:0}
+.best{font-size:14px;color:var(--mute)}
+main{max-width:1240px;margin:0 auto;padding:clamp(20px,4vw,48px) max(5vw,16px)}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:clamp(20px,4vw,56px);align-items:center}
+.rec{position:relative;width:min(100%,440px);aspect-ratio:1;justify-self:center}
+.rec svg{width:100%;height:100%;display:block}
+.spin{transform-origin:50% 50%;animation:spin 1.8s linear infinite;animation-play-state:paused}
+.playing .spin{animation-play-state:running}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.spin{animation:none}}
+.secs{position:absolute;inset:0;display:grid;place-items:center;font:28px "Rubik Mono One",sans-serif;color:#fff;pointer-events:none}
+.panel{display:flex;flex-direction:column;gap:16px}
+.meta{display:flex;justify-content:space-between;gap:12px;font-weight:500;font-size:15px}
+.prompt{font-size:clamp(26px,4vw,44px);margin:0}
+.hint{color:var(--mute);margin:0;font-size:15px}
+form{display:flex;gap:10px;flex-wrap:wrap}
+input{flex:1 1 220px;font:500 18px Rubik,sans-serif;padding:12px 16px;min-height:52px;border:3px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink)}
+input:focus,button:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+button{font:700 16px Rubik,sans-serif;min-height:48px;padding:10px 20px;border-radius:12px;border:3px solid var(--line);background:var(--ink);color:var(--bg);cursor:pointer}
+button.ghost{background:transparent;color:var(--ink)}
+button.pink{background:var(--pink);border-color:var(--pink);color:#fff}
+button:disabled{opacity:.5;cursor:default}
+.verdict{border:3px solid var(--line);border-radius:14px;background:var(--card);padding:16px 18px;display:none}
+.verdict.on{display:block}
+.verdict b{font-size:20px}
+.pts{font:22px "Rubik Mono One",sans-serif;float:right;color:var(--pink)}
+.rarer{margin:6px 0 0;font-size:15px;color:var(--mute)}
+.tiers{display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:0;list-style:none;font-size:14px}
+.tiers li{border:2px solid var(--line);border-radius:99px;padding:4px 12px;white-space:nowrap}
+.tiers li span{font-weight:700}
+.intro p{max-width:62ch;font-size:17px}
+.btns{display:flex;flex-wrap:wrap;gap:10px}
+.total{font-size:clamp(48px,9vw,96px);margin:0;color:var(--pink)}
+table{width:100%;border-collapse:collapse;margin-top:18px;background:var(--card);border:3px solid var(--line);border-radius:14px;overflow:hidden}
+th,td{text-align:left;padding:10px 14px;border-bottom:1px solid color-mix(in srgb,var(--line) 30%,transparent);vertical-align:top}
+th{font-size:14px;color:var(--mute);font-weight:500}
+td.n{text-align:right;font-weight:700;white-space:nowrap}
+.copied{font-size:14px;color:var(--mute);align-self:center}
+.note{font-size:13px;color:var(--mute);margin-top:20px}
+.hide{display:none!important}
+@media(max-width:600px){.stage{grid-template-columns:minmax(0,1fr)}.rec{width:min(78vw,300px)}.secs{font-size:22px}
+table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal}.stack td:empty{display:none}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head>
+<body>
+<header><h1>Deep Cut</h1><div class="best" id="best">Rare-answer trivia</div></header>
+<main>
+  <div class="stage" id="stage">
+    <div class="rec" id="rec">
+      <svg viewBox="0 0 200 200" aria-hidden="true">
+        <circle cx="100" cy="100" r="98" fill="var(--vinyl)"/>
+        <g class="spin" fill="none" stroke="var(--groove)" stroke-width="1">
+          <circle cx="100" cy="100" r="88"/><circle cx="100" cy="100" r="80"/><circle cx="100" cy="100" r="72"/>
+          <circle cx="100" cy="100" r="64"/><circle cx="100" cy="100" r="56"/><circle cx="100" cy="100" r="48"/>
+          <path d="M60 40 A70 70 0 0 1 150 55" stroke="#ffffff22" stroke-width="6"/>
+          <circle cx="100" cy="100" r="36" fill="var(--pink)" stroke="none"/>
+          <circle cx="100" cy="72" r="3" fill="#ffffff88" stroke="none"/>
+          <circle cx="100" cy="100" r="4" fill="var(--vinyl)" stroke="none"/>
+        </g>
+        <circle id="ring" cx="100" cy="100" r="94" fill="none" stroke="#ffd23f" stroke-width="5" stroke-linecap="round" transform="rotate(-90 100 100)" pathLength="100" stroke-dasharray="100" stroke-dashoffset="0"/>
+      </svg>
+      <div class="secs" id="secs">25</div>
+    </div>
+
+    <div class="panel">
+      <section class="intro" id="intro">
+        <h2 class="prompt">Obvious answers barely score.</h2>
+        <p>Seven prompts, 25 seconds each, one answer per prompt. Any correct answer counts, but the less common it is, the more it's worth. Think past the first thing that comes to mind.</p>
+        <ul class="tiers" id="tierList"></ul>
+        <div class="btns" style="margin-top:18px"><button class="pink" id="daily">Play today's set</button><button class="ghost" id="random">Random set</button></div>
+      </section>
+
+      <section class="hide" id="play">
+        <div class="meta"><span id="qnum">Prompt 1 of 7</span><span id="score">0 pts</span></div>
+        <h2 class="prompt" id="prompt"></h2>
+        <p class="hint" id="hint"></p>
+        <form id="form" autocomplete="off"><input id="ans" placeholder="Type your answer" aria-label="Your answer"><button id="go">Lock it in</button></form>
+        <div class="verdict" id="verdict"></div>
+        <div class="btns"><button class="ghost hide" id="next">Next prompt</button></div>
+      </section>
+
+      <section class="hide" id="done">
+        <div class="meta"><span id="modeLbl"></span><span>out of 700</span></div>
+        <p class="total mono" id="total">0</p>
+        <h2 class="prompt" id="rank" style="font-size:clamp(22px,3vw,32px)"></h2>
+        <div class="btns" style="margin-top:14px"><button class="pink" id="again">Play a random set</button><button class="ghost" id="copy">Copy result</button><span class="copied" id="copied"></span></div>
+      </section>
+    </div>
+  </div>
+  <div id="tableWrap"></div>
+  <p class="note">Rarity tiers are built-in estimates, not live player data. Small typos are forgiven.</p>
+</main>
+<script>
+{
+const TIERS=[["Radio hit",10],["Top 40",20],["B-side",35],["Album track",55],["Deep cut",75],["White label",100]];
+// Each prompt: [question, hint, tier1..tier6]; "/" separates aliases
+const BANK=[
+["Name a planet or dwarf planet","Our solar system only.","earth,mars","jupiter,saturn","venus,mercury","uranus,neptune,pluto","ceres","eris,makemake,haumea"],
+["Name a country in Africa","Any of the 54.","egypt,south africa","nigeria,kenya,morocco","ethiopia,ghana,algeria,tanzania","tunisia,senegal,uganda,rwanda,zimbabwe,somalia,sudan,libya,madagascar","cameroon,angola,mozambique,namibia,botswana,mali,niger,chad,zambia,sierra leone,liberia,south sudan,ivory coast/cote divoire,democratic republic of the congo/drc/congo","malawi,lesotho,eswatini/swaziland,djibouti,eritrea,gabon,benin,togo,burkina faso,mauritania,gambia,guinea,cabo verde/cape verde,comoros,seychelles,mauritius,burundi,central african republic,equatorial guinea,guinea-bissau,sao tome and principe,republic of the congo"],
+["Name a chemical element","By name, not symbol.","oxygen,hydrogen,carbon","gold,iron,helium,nitrogen,silver","copper,sodium,calcium,uranium,neon,chlorine,lead,aluminum/aluminium,zinc","potassium,magnesium,mercury,platinum,lithium,sulfur/sulphur,silicon,titanium,tin,nickel,plutonium,phosphorus,fluorine,argon,iodine","cobalt,chromium,tungsten,radium,radon,krypton,xenon,boron,beryllium,manganese,arsenic,bromine,cesium/caesium,palladium,barium,bismuth,cadmium","scandium,vanadium,gallium,germanium,selenium,rubidium,strontium,yttrium,zirconium,niobium,molybdenum,technetium,ruthenium,rhodium,indium,antimony,tellurium,lanthanum,cerium,neodymium,europium,gadolinium,hafnium,tantalum,rhenium,osmium,iridium,thallium,polonium,astatine,francium,actinium,thorium,protactinium,neptunium,americium,curium,einsteinium,fermium,nobelium,oganesson,tennessine,moscovium,nihonium,livermorium,flerovium,copernicium,darmstadtium,roentgenium,meitnerium,hassium,bohrium,seaborgium,dubnium,rutherfordium,lawrencium,mendelevium,californium,berkelium,promethium,samarium,terbium,dysprosium,holmium,erbium,thulium,ytterbium,lutetium,praseodymium"],
+["Name a US state capital","Just the city.","austin,boston,denver,atlanta,phoenix","sacramento,honolulu,nashville,indianapolis,columbus,salt lake city,richmond","albany,tallahassee,baton rouge,little rock,oklahoma city,raleigh,providence,hartford,boise,saint paul/st paul","springfield,lansing,madison,des moines,lincoln,topeka,jackson,montgomery,columbia,annapolis,trenton,harrisburg,santa fe,carson city,olympia,salem,cheyenne,helena,juneau,charleston,frankfort","bismarck,concord,jefferson city","pierre,montpelier,augusta,dover"],
+["Name a programming language","Markup doesn't count.","python,javascript,java","c,c++/cpp,sql","c#/csharp,typescript,ruby,php,swift,go/golang,rust,r","kotlin,scala,perl,matlab,bash,dart,lua,assembly,visual basic/vb","haskell,julia,fortran,cobol,lisp,elixir,erlang,f#,objective-c,groovy,clojure,pascal,prolog,sas","ocaml,zig,nim,crystal,racket,scheme,smalltalk,ada,apl,forth,elm,d,vhdl,verilog,solidity,simula,algol,mojo,haxe,tcl,awk"],
+["Name a Shakespeare play","Titles only.","hamlet,romeo and juliet,macbeth","othello,king lear,a midsummer nights dream/midsummer nights dream","the tempest,julius caesar,twelfth night,much ado about nothing,the merchant of venice,the taming of the shrew","as you like it,richard iii/richard 3/richard the third,henry v/henry 5/henry the fifth,antony and cleopatra,the winters tale,the comedy of errors,the merry wives of windsor","coriolanus,titus andronicus,measure for measure,alls well that ends well,richard ii/richard 2,henry iv/henry 4,troilus and cressida,cymbeline,loves labours lost/loves labors lost","pericles,timon of athens,king john,henry vi/henry 6,henry viii/henry 8,the two gentlemen of verona,the two noble kinsmen"],
+["Name an Olympic sport","Summer or Winter Games.","swimming,gymnastics,track and field/athletics","basketball,soccer/football,volleyball,tennis,boxing,diving","wrestling,cycling,rowing,fencing,judo,weightlifting,archery,figure skating,skiing,ice hockey/hockey","taekwondo,sailing,canoeing/kayaking,table tennis/ping pong,badminton,handball,water polo,golf,rugby,triathlon,equestrian,shooting,skateboarding,snowboarding,surfing,curling,bobsled/bobsleigh,speed skating,beach volleyball","modern pentathlon,luge,biathlon,climbing/sport climbing,breaking/breakdancing,field hockey,karate,softball,baseball,ski jumping,nordic combined","skeleton,trampoline,artistic swimming/synchronized swimming,bmx,rhythmic gymnastics,marathon swimming,freestyle skiing,short track"],
+["Name a bone in the human body","Common names are fine.","skull,femur,rib/ribs","spine/vertebra/vertebrae,pelvis,tibia,humerus,jaw/mandible","fibula,radius,ulna,clavicle/collarbone,sternum,patella/kneecap","scapula/shoulder blade,phalanges/phalanx,coccyx/tailbone,sacrum,metatarsal/metatarsals,metacarpal/metacarpals","talus,calcaneus/heel bone,hyoid,maxilla,ilium,ischium,stapes,incus,malleus","pisiform,hamate,capitate,lunate,scaphoid,trapezium,trapezoid,triquetrum,cuboid,navicular,cuneiform,zygomatic,sphenoid,ethmoid,vomer,lacrimal,occipital,parietal,temporal,frontal,atlas,axis,nasal,palatine"],
+["Name a Greek god or goddess","Titans and primordials count.","zeus,poseidon,hades","athena,apollo,aphrodite,ares,hera","hermes,artemis,dionysus,hephaestus,demeter,persephone","hestia,eros,nike,gaia,cronus/kronos,pan,helios","hecate,nemesis,selene,eos,uranus/ouranos,rhea,iris,hypnos,thanatos,tyche","nyx,erebus,eris,hebe,morpheus,asclepius,aeolus,nereus,themis,mnemosyne,hemera,aether,chaos,tartarus,hyperion,theia,phoebe,tethys,oceanus,coeus,crius,iapetus,boreas,zephyrus,harmonia,enyo,deimos,phobos,triton,proteus"],
+["Name a currency","Current ones, no country needed.","dollar,euro","pound,yen,peso","rupee,yuan/renminbi,franc,ruble/rouble,won","real,rand,krona,krone,lira,dinar,shekel,baht,rupiah","zloty,forint,dirham,riyal,ringgit,dong,naira,koruna,lev,leu,hryvnia,lari,dram,taka","kwacha,kwanza,cedi,birr,shilling,tenge,som,manat,somoni,kyat,kip,riel,tugrik,ngultrum,rufiyaa,pula,loti,lilangeni,ouguiya,dalasi,leone,lempira,quetzal,colon,cordoba,balboa,guarani,boliviano,sol,bolivar,gourde,denar,afghani,paanga,vatu,tala,kina"],
+["Name a dog breed","Recognized breeds.","labrador/lab/labrador retriever,golden retriever,german shepherd","poodle,bulldog,beagle,chihuahua,husky/siberian husky,pug,rottweiler","dachshund,boxer,corgi,shih tzu,great dane,pitbull/pit bull,doberman,yorkie/yorkshire terrier,border collie,french bulldog/frenchie","dalmatian,maltese,pomeranian,bichon frise,cocker spaniel,australian shepherd,mastiff,greyhound,saint bernard/st bernard,shiba inu,akita,bernese mountain dog,samoyed,schnauzer","basset hound,bloodhound,weimaraner,vizsla,whippet,newfoundland,malamute/alaskan malamute,chow chow,shar pei,papillon,havanese,cavalier king charles spaniel/cavalier,jack russell/jack russell terrier,bull terrier,collie,irish setter,sheltie/shetland sheepdog,rhodesian ridgeback,basenji","komondor,puli,borzoi,saluki,xoloitzcuintli/xolo,affenpinscher,otterhound,lagotto romagnolo,leonberger,kuvasz,briard,keeshond,schipperke,dandie dinmont terrier,bedlington terrier,pharaoh hound,azawakh,catahoula,tibetan mastiff,lowchen,mudi,sloughi,norwegian lundehund,coton de tulear"],
+["Name a musical instrument","From any tradition.","guitar,piano,drums","violin,flute,trumpet,saxophone/sax","cello,clarinet,trombone,harp,bass/bass guitar,ukulele,keyboard","oboe,tuba,banjo,harmonica,accordion,french horn/horn,xylophone,organ,viola,mandolin,tambourine,triangle","bassoon,piccolo,double bass/upright bass,cymbals,marimba,bagpipes,sitar,glockenspiel,harpsichord,bongos,timpani,recorder,synthesizer","theremin,didgeridoo,oud,koto,shamisen,erhu,balalaika,hurdy gurdy,celesta,cor anglais/english horn,contrabassoon,kalimba,steelpan/steel drum,tabla,bouzouki,lute,zither,dulcimer,ocarina,kazoo,cajon,djembe,euphonium,sousaphone,melodica,vibraphone,charango,bandoneon,guzheng,shakuhachi"],
+["Name a fruit","Botanical fruits welcome.","apple,banana,orange","strawberry,grape,watermelon,pineapple,mango","peach,pear,cherry,blueberry,lemon,kiwi,raspberry","plum,lime,grapefruit,cantaloupe,coconut,pomegranate,papaya,apricot,blackberry,avocado,tomato","fig,guava,passion fruit,lychee,nectarine,cranberry,date,honeydew,tangerine,clementine,persimmon,dragon fruit/pitaya/pitahaya,starfruit/carambola,kumquat,mandarin","durian,rambutan,mangosteen,jackfruit,quince,longan,salak,cherimoya,soursop/guanabana,feijoa,loquat,tamarind,ackee,breadfruit,yuzu,gooseberry,elderberry,mulberry,huckleberry,lingonberry,cloudberry,jabuticaba,pawpaw,medlar,kiwano/horned melon,sapodilla,mamey,tejocote,physalis/ground cherry"]
+];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const norm=s=>s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/&/g,"and").replace(/[^a-z0-9+# ]/g,"").replace(/^(the|a|an) /,"").replace(/\s+/g,"");
+// build lookup per prompt: key -> {tier, display}
+const QS=BANK.map(([q,h,...t])=>{const map=new Map(),list=[];t.forEach((grp,ti)=>grp.split(",").forEach(item=>{const names=item.split("/");const disp=names[0].replace(/\b\w/g,c=>c.toUpperCase());list.push({disp,ti});names.forEach(n=>map.set(norm(n),{ti,disp}))}));return{q,h,map,list}});
+function lev(a,b){const m=a.length,n=b.length;let p=Array.from({length:n+1},(_,i)=>i);for(let i=1;i<=m;i++){const c=[i];for(let j=1;j<=n;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[n]}
+function judge(q,raw){const k=norm(raw);if(!k)return null;if(q.map.has(k))return q.map.get(k);if(k.length<5)return null;const lim=k.length>=9?2:1;let best=null,bd=9;for(const [key,v] of q.map){if(Math.abs(key.length-k.length)>lim)continue;const d=lev(k,key);if(d<bd){bd=d;best=v}}return bd<=lim?best:null}
+function rng(seed){return()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function pick(r){const idx=QS.map((_,i)=>i);for(let i=idx.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[idx[i],idx[j]]=[idx[j],idx[i]]}return idx.slice(0,7)}
+const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+$("tierList").innerHTML=TIERS.map(([n,p])=>`<li>${n} <span>${p}</span></li>`).join("");
+function showBest(){const b=store.get("dc-best");$("best").textContent=b?`Best: ${b} pts`:"Rare-answer trivia"}
+showBest();
+const LIMIT=25;let set=[],i=0,total=0,log=[],timer=null,left=LIMIT,mode="";
+function setRing(){$("ring").setAttribute("stroke-dashoffset",String(100-left/LIMIT*100));$("secs").textContent=Math.ceil(left)}
+function start(daily){mode=daily?"Daily set "+today():"Random set";const d=today().replace(/-/g,"");set=pick(rng(daily?+d:Date.now()));i=0;total=0;log=[];$("intro").classList.add("hide");$("done").classList.add("hide");$("play").classList.remove("hide");$("tableWrap").innerHTML="";ask()}
+function ask(){const q=QS[set[i]];$("qnum").textContent=`Prompt ${i+1} of 7`;$("score").textContent=total+" pts";$("prompt").textContent=q.q;$("hint").textContent=q.h;$("ans").value="";$("ans").disabled=false;$("go").disabled=false;$("verdict").className="verdict";$("next").classList.add("hide");left=LIMIT;setRing();$("rec").classList.add("playing");$("ans").focus();clearInterval(timer);const t0=Date.now();timer=setInterval(()=>{left=Math.max(0,LIMIT-(Date.now()-t0)/1000);setRing();if(left<=0)submit(true)},100)}
+function submit(timeout){clearInterval(timer);$("rec").classList.remove("playing");const q=QS[set[i]],raw=$("ans").value.trim();const v=timeout&&!raw?null:judge(q,raw);$("ans").disabled=true;$("go").disabled=true;const pts=v?TIERS[v.ti][1]:0;total+=pts;$("score").textContent=total+" pts";const rare=q.list.filter(x=>x.ti===5&&(!v||x.disp!==v.disp)).sort(()=>Math.random()-.5).slice(0,3).map(x=>x.disp).join(", ");let head;if(v)head=`<span class="pts">+${pts}</span><b>${esc(TIERS[v.ti][0])}</b><div>${esc(v.disp)}</div>`;else head=`<span class="pts">+0</span><b>${raw?"Not on the list":"Time's up"}</b><div>${raw?esc(raw):"No answer"}</div>`;$("verdict").innerHTML=head+`<p class="rarer">White-label picks: ${esc(rare)}</p>`;$("verdict").className="verdict on";log.push({q:q.q,a:v?v.disp:(raw||"—"),tier:v?TIERS[v.ti][0]:"Miss",pts,ti:v?v.ti:-1});$("next").textContent=i<6?"Next prompt":"See results";$("next").classList.remove("hide");$("next").focus()}
+function finish(){$("play").classList.add("hide");$("done").classList.remove("hide");$("modeLbl").textContent=mode;$("total").textContent=total;const r=total>=500?"Crate digger supreme":total>=350?"Real collector":total>=200?"Knows the B-sides":"Mostly on the radio";$("rank").textContent=r;left=LIMIT;setRing();$("secs").textContent=total;const b=store.get("dc-best")||0;if(total>b)store.set("dc-best",total);showBest();$("copied").textContent="";
+$("tableWrap").innerHTML=`<table class="stack"><thead><tr><th>Prompt</th><th>Your answer</th><th>Tier</th><th style="text-align:right">Points</th></tr></thead><tbody>${log.map(l=>`<tr><td>${esc(l.q)}</td><td>${esc(l.a)}</td><td>${esc(l.tier)}</td><td class="n">${l.pts}</td></tr>`).join("")}</tbody></table>`}
+$("form").addEventListener("submit",e=>{e.preventDefault();if(!$("ans").disabled&&$("ans").value.trim())submit(false)});
+$("next").addEventListener("click",()=>{i++;if(i<7)ask();else finish()});
+$("daily").addEventListener("click",()=>start(true));
+$("random").addEventListener("click",()=>start(false));
+$("again").addEventListener("click",()=>start(false));
+$("copy").addEventListener("click",async()=>{const bars="▁▂▃▅▆▇█";const txt=`Deep Cut · ${mode}\n${log.map(l=>l.ti<0?"·":bars[l.ti+1]).join(" ")}\n${total}/700`;try{await navigator.clipboard.writeText(txt);$("copied").textContent="Copied"}catch(e){$("copied").textContent=txt}});
+setRing();
+}
+</script>
+</body>
+</html>
